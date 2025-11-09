@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARE YOU LUCKY</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* --- CSS STYLES --- */
+        :root {
+            --dark-blue: #000033; 
+            --golden: #FFD700;    
+            --red: #FF0000;       
+            --green: #00FF00;     
+            --whatsapp-green: #25D366; 
+            --instagram-red: #E1306C; 
+            --button-color: #383838;
+        }
+        
+        body {
+            background-color: var(--dark-blue);
+            color: var(--golden);
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 10px;
+            text-align: center;
+        }
+
+        /* General Modal Styles */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.8);
+        }
+        .modal-content {
+            background-color: var(--dark-blue);
+            margin: 15% auto;
+            padding: 20px;
+            border: 3px solid var(--golden);
+            width: 80%;
+            max-width: 300px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px var(--golden);
+            position: relative;
+        }
+        .modal-content input, .modal-content button {
+            width: 90%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid var(--golden);
+            border-radius: 5px;
+            box-sizing: border-box;
+            background-color: var(--dark-blue);
+            color: var(--golden);
+        }
+        .modal-content button {
+            background-color: var(--golden);
+            color: var(--dark-blue);
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .error-message {
+            color: var(--red);
+            font-size: 14px;
+            height: 20px;
+            display: block;
+        }
+
+        /* Withdrawal/Payment Modal Specific Styles */
+        #paymentModal .modal-content, #withdrawModal .modal-content { max-width: 350px; margin-top: 15%;}
+        
+        /* QR Code Styling */
+        #qr-image {
+            width: 150px; 
+            height: 150px; 
+            border: 2px solid var(--golden); 
+            margin: 10px auto; 
+            display: block; 
+            background-color: #fff; 
+            object-fit: contain; 
+        }
+
+        .wait-msg { color: var(--golden); font-size: 12px; margin-top: 10px; opacity: 0.8; }
+        .payment-text-top { color: var(--golden); font-size: 16px; margin-bottom: 5px; }
+
+        .withdraw-options { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px; }
+        .withdraw-options button { width: 45%; font-size: 16px; padding: 15px 5px; border: 2px solid var(--golden); background-color: var(--dark-blue); color: var(--golden); }
+        #withdrawMessage { color: var(--red); font-weight: bold; height: 20px; margin-top: 15px; }
+        .close-btn { position: absolute; top: 5px; right: 15px; font-size: 20px; cursor: pointer; color: var(--golden); }
+
+        /* Custom Win/Round Over Modal Styling */
+        #roundOverModal .modal-content { 
+            padding: 30px 20px;
+            box-shadow: 0 0 30px var(--green); 
+        }
+        #roundOverModal h2 {
+            font-size: 24px;
+            color: var(--green); 
+            margin-top: 0;
+        }
+        #roundOverModal p {
+            font-size: 16px;
+            color: var(--golden);
+            margin: 15px 0;
+        }
+        #roundOverModal button {
+             background-color: var(--green);
+             color: var(--dark-blue);
+             width: auto;
+             padding: 10px 20px;
+             margin-top: 15px;
+             font-weight: bold;
+        }
+
+        /* Share Modal Button Styling */
+        .share-options { display: flex; justify-content: space-around; margin-top: 15px; }
+        .share-options button {
+            width: 45%;
+            padding: 12px 0;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #fff;
+            border: none;
+            font-weight: bold;
+        }
+        #whatsapp-share { background-color: var(--whatsapp-green); }
+        #insta-share { background-color: var(--instagram-red); }
+
+
+        /* Main Game Display */
+        .header-top { display: flex; justify-content: flex-end; align-items: flex-start; margin-bottom: 10px; height: 40px; padding-right: 5px; }
+        .balance-area { text-align: right; line-height: 1.2; font-size: 14px; }
+        #withdraw-btn { background-color: var(--golden); color: var(--dark-blue); border: none; padding: 5px 10px; font-size: 12px; cursor: pointer; margin-top: 5px; border-radius: 3px; font-weight: bold; }
+        .stats-row { display: flex; justify-content: space-between; margin: 10px 0 20px 0; padding: 0 5px; font-size: 14px; }
+        #attempts-display { color: var(--red); font-weight: bold; }
+        #winning-display { color: var(--green); font-weight: bold; }
+
+        /* Game Buttons */
+        .game-buttons-container { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 15px; margin-bottom: 30px; padding: 0 5px; }
+        .game-button { 
+            width: 45%; height: 90px; background-color: var(--button-color); color: var(--golden); 
+            border: 2px solid var(--golden); font-size: 36px; cursor: pointer; display: flex; 
+            align-items: center; justify-content: center; border-radius: 8px; font-weight: bold; 
+            outline: none; transition: all 0.1s ease-out;
+            box-shadow: inset 0 0 15px rgba(255, 215, 0, 0.5), 0 6px 0px rgba(255, 215, 0, 0.4); 
+        }
+        .game-button:active { transform: translateY(4px); box-shadow: inset 0 0 5px rgba(255, 215, 0, 0.6), 0 2px 0px rgba(255, 215, 0, 0.4); }
+        .game-button.empty-reveal { background-color: #333; color: #888; font-size: 18px; pointer-events: none; }
+        .game-button.win-reveal { background-color: var(--green); color: var(--dark-blue); box-shadow: 0 0 20px var(--green); pointer-events: none; }
+
+        /* Footer Social Links Styling */
+        .social-row a {
+            color: var(--golden);
+            text-decoration: none;
+            margin: 0 15px;
+            font-size: 18px;
+            transition: color 0.2s;
+        }
+        .social-row a:hover {
+            color: var(--green);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="initialModal" class="modal">
+        <div class="modal-content">
+            <h2 style="color: var(--golden);">Enter Details to Play</h2>
+            <input type="text" id="userName" placeholder="Your Name" required>
+            <input type="number" id="userMobile" placeholder="Mobile Number (for winning amount)" required>
+            <span id="validationError" class="error-message"></span>
+            <button onclick="validateAndStartGame()">START GAME</button>
+        </div>
+    </div>
+    
+    <div id="shareModal" class="modal">
+        <div class="modal-content">
+            <h2 style="color: var(--golden);">SHARE & CONTINUE</h2>
+            <p>ek attempt lene ke liye 10 friends ko link share kro</p>
+            <div class="share-options">
+                 <button id="whatsapp-share" onclick="handleShare('whatsapp')"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+                 <button id="insta-share" onclick="handleShare('instagram')"><i class="fab fa-instagram"></i> Instagram</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <h2 style="color: var(--red);">BUY ATTEMPT</h2>
+            <p id="paymentMsgTop" class="payment-text-top">या ₹5,000 आएँगे या ₹10 जाएँगे</p>
+            <p style="color:#ccc;">buy one attempt in 10 rupees</p>
+            
+            <img 
+                id="qr-image" 
+                src="qr.jpg" 
+                alt="Payment QR Code for 10 rupees"
+            > 
+            <p id="paymentWaitMsg" class="wait-msg" style="margin-top: 20px;">
+                जल्दी पेमेंट कीजिए, अगर पेमेंट हो गई है तो प्रतीक्षा (Wait) कीजिए।
+            </p>
+        </div>
+    </div>
+
+    <div id="withdrawModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeWithdrawModal()">&times;</span>
+            <h2 style="color: var(--golden);">WITHDRAW AMOUNT</h2>
+            
+            <div class="withdraw-options">
+                <button onclick="handleWithdraw(5000)">₹5,000</button>
+                <button onclick="handleWithdraw(10000)">₹10,000</button>
+                <button onclick="handleWithdraw(20000)">₹20,000</button>
+            </div>
+            
+            <div id="withdrawMessage"></div>
+        </div>
+    </div>
+
+    <div id="roundOverModal" class="modal">
+        <div class="modal-content">
+            <h2 id="roundOverTitle">CONGRATULATIONS!</h2>
+            <p id="roundOverMessage">You win 1000 you are so lucky</p>
+            <button onclick="continueFromRoundOver()">CONTINUE</button>
+        </div>
+    </div>
+
+
+    <div id="gameContainer" style="display: none;">
+        <div class="header-top">
+            <div class="balance-area">
+                <span class="balance-text">Balance: ₹<span id="current-balance">0</span></span>
+                <button id="withdraw-btn">Withdraw</button>
+            </div>
+        </div>
+        
+        <h1>ARE YOU LUCKY ?</h1>
+
+        <div class="stats-row">
+            <div id="attempts-display">Attempts: <span id="current-attempts">3</span></div>
+            <div id="winning-display">Winning: <span id="current-winning-percent">20</span>%</div>
+        </div>
+        
+        <div id="game-message">Select a box! (Round <span id="current-round">1</span>)</div>
+        
+        <div class="game-buttons-container">
+            <button class="game-button" data-box="1">1</button>
+            <button class="game-button" data-box="2">2</button>
+            <button class="game-button" data-box="3">3</button>
+            <button class="game-button" data-box="4">4</button>
+            <button class="game-button" data-box="5">5</button>
+        </div>
+
+        <div class="social-row">
+            <a href="javascript:void(0)" onclick="handleShare('instagram')" id="insta-link"><i class="fab fa-instagram"></i> Instagram</a> 
+            <a href="javascript:void(0)" onclick="handleShare('whatsapp')" id="whatsapp-link"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+        </div>
+
+        <hr>
+        <div class="footer-text">
+            ARE YOU LUCKY - Version 1.0 | © 2025 All Rights Reserved.<br>
+            For Entertainment Purpose Only.
+        </div>
+    </div>
+    
+    <script>
+        // --- GAME STATE VARIABLES ---
+        let balance = 0;
+        let attempts = 3;
+        let round = 1;
+        let currentClickCount = 0;
+        let shareCompleted = false;
+        let paymentSuccess = false;
+        const WIN_AMOUNT = 1000;
+        const SHARE_MSG = "mene aaj 5000 jite h tum bhi try kro.";
+        const GAME_LINK = window.location.href; 
+        
+        let countdownInterval;
+        let remainingTime = 180; // Set to 3 minutes (180 seconds)
+        const FIXED_TIME = 180;
+
+        // DOM Elements
+        const initialModal = document.getElementById('initialModal');
+        const shareModal = document.getElementById('shareModal');
+        const paymentModal = document.getElementById('paymentModal');
+        const withdrawModal = document.getElementById('withdrawModal');
+        const roundOverModal = document.getElementById('roundOverModal');
+        const roundOverTitleEl = document.getElementById('roundOverTitle');
+        const roundOverMessageEl = document.getElementById('roundOverMessage');
+        const withdrawMessageEl = document.getElementById('withdrawMessage');
+        const gameContainer = document.getElementById('gameContainer');
+        const errorEl = document.getElementById('validationError');
+        const balanceEl = document.getElementById('current-balance');
+        const attemptsEl = document.getElementById('current-attempts');
+        const winningEl = document.getElementById('current-winning-percent');
+        const messageEl = document.getElementById('game-message');
+        const roundEl = document.getElementById('current-round');
+        const gameButtons = document.querySelectorAll('.game-button');
+
+        // --- LOCAL STORAGE & INIT (CONTINUITY LOGIC) ---
+        
+        function loadGameState() {
+            const savedState = localStorage.getItem('gameState');
+            const savedPayment = localStorage.getItem('paymentState');
+            
+            if (savedState) {
+                const state = JSON.parse(savedState);
+                balance = state.balance;
+                attempts = state.attempts;
+                round = state.round;
+                currentClickCount = state.currentClickCount;
+                shareCompleted = state.shareCompleted;
+                
+                initialModal.style.display = 'none';
+                gameContainer.style.display = 'block';
+                
+                updateDisplay(state.winningElText || 20, state.messageElText || "Select a box!");
+                
+                resetButtons(); 
+                
+                // Handle Payment/Timer continuation
+                if (savedPayment) {
+                     const paymentState = JSON.parse(savedPayment);
+                     if (paymentState.active && round >= 5) {
+                        remainingTime = paymentState.remainingTime;
+                        paymentSuccess = paymentState.success;
+                        
+                        if (paymentState.success) {
+                            startRound5Continuation(true);
+                        } else {
+                            showPaymentModal();
+                            startPaymentTimer();
+                        }
+                     }
+                }
+            } else {
+                // Show initial modal if no game state is saved
+                initialModal.style.display = 'block';
+                gameContainer.style.display = 'none';
+            }
+        }
+        
+        function saveGameState() {
+            const state = {
+                balance, attempts, round, currentClickCount, shareCompleted,
+                winningElText: winningEl.textContent,
+                messageElText: messageEl.textContent
+            };
+            localStorage.setItem('gameState', JSON.stringify(state));
+        }
+        
+        function savePaymentState(active, success, time = 0) {
+            const state = { active, success, remainingTime: time };
+            localStorage.setItem('paymentState', JSON.stringify(state));
+        }
+
+        window.addEventListener('beforeunload', saveGameState);
+        
+        // --- VALIDATION AND START GAME ---
+        function validateAndStartGame() {
+            const name = document.getElementById('userName').value.trim();
+            const mobile = document.getElementById('userMobile').value.trim();
+            if (name.length < 2) { errorEl.textContent = 'Please enter your name.'; return; }
+            const startsWithInvalid = /^([0-5]).*$/.test(mobile);
+            if (mobile.length !== 10 || isNaN(mobile) || startsWithInvalid) { errorEl.textContent = 'Please enter a valid number'; return; }
+
+            errorEl.textContent = '';
+            initialModal.style.display = 'none';
+            gameContainer.style.display = 'block';
+            initGame();
+        }
+
+        // --- GAME FUNCTIONS ---
+        
+        function updateDisplay(winPercent, msg = "Select a box!") {
+            balanceEl.textContent = balance.toLocaleString('en-IN');
+            attemptsEl.textContent = attempts;
+            winningEl.textContent = winPercent;
+            messageEl.textContent = msg;
+            roundEl.textContent = round;
+            saveGameState();
+        }
+        
+        function resetButtons() {
+             gameButtons.forEach(button => {
+                button.textContent = button.getAttribute('data-box');
+                button.classList.remove('empty-reveal', 'win-reveal');
+                button.disabled = false;
+            });
+        }
+        
+        function initGame() {
+            resetButtons();
+            attempts = 3;
+            currentClickCount = 0;
+            shareCompleted = false;
+            paymentSuccess = false;
+            savePaymentState(false, false);
+            updateDisplay(20, "Select a box!");
+        }
+
+        function endRound(popupMessage, winAmount, winPercentUpdate, onlyVisual = false) {
+             gameButtons.forEach(btn => btn.disabled = true);
+            
+            // Show Custom Styled Modal instead of alert()
+            roundOverTitleEl.textContent = winAmount > 0 ? "CONGRATULATIONS!" : "Round Complete!";
+            roundOverMessageEl.textContent = popupMessage;
+            roundOverModal.style.display = 'block';
+
+            if (!onlyVisual) { 
+                balance += winAmount; 
+            }
+            updateDisplay(winPercentUpdate, "Round Over! Starting next round...");
+        }
+        
+        function continueFromRoundOver() {
+             roundOverModal.style.display = 'none';
+             setTimeout(() => {
+                round++;
+                initGame();
+             }, 500); // Small delay before next round starts
+        }
+
+        // --- WITHDRAWAL LOGIC ---
+        document.getElementById('withdraw-btn').addEventListener('click', () => {
+             withdrawMessageEl.textContent = '';
+             withdrawModal.style.display = 'block';
+        });
+
+        function closeWithdrawModal() {
+            withdrawModal.style.display = 'none';
+        }
+
+        function handleWithdraw(amount) {
+            if (balance < amount) {
+                withdrawMessageEl.textContent = '❌ आपका बैलेंस कम है।';
+            } else {
+                withdrawMessageEl.textContent = `✅ ₹${amount.toLocaleString('en-IN')} का विथड्रॉ रिक्वेस्ट भेज दिया गया है।`;
+            }
+        }
+
+        // --- SHARE MODAL LOGIC (R4) - UPDATED FOR DEEP LINKING ---
+        function handleShare(platform) {
+            let shareUrl = '';
+            const encodedMsg = encodeURIComponent(SHARE_MSG + " " + GAME_LINK);
+            
+            // Hide the modal only if sharing from the modal itself, otherwise, don't hide
+            if (round === 4 && currentClickCount === 3 && !shareCompleted) {
+                shareModal.style.display = 'none';
+            }
+
+            if (platform === 'whatsapp') { 
+                // WhatsApp URL scheme for deep linking
+                shareUrl = 'whatsapp://send?text=' + encodedMsg; 
+                window.open(shareUrl, '_blank');
+            } 
+            else if (platform === 'instagram') { 
+                // Instagram deep linking to chat is complex and often restricted, so we open the app/web DMs page and prompt the user.
+                shareUrl = 'https://instagram.com/direct/inbox/'; // Opens DMs inbox
+                window.open(shareUrl, '_blank');
+                // Only show alert if it's the R4 requirement share attempt
+                if (round === 4 && currentClickCount === 3 && !shareCompleted) {
+                    alert("Please manually share the link to 10 friends on Instagram.\nMessage: " + SHARE_MSG + " " + GAME_LINK);
+                }
+            }
+            
+            // Continue game flow only if sharing was part of the R4 requirement
+            if (round === 4 && currentClickCount === 3 && !shareCompleted) {
+                attempts = 1; 
+                shareCompleted = true; 
+                updateDisplay(50, "Great! You earned an extra attempt. Choose wisely!");
+                gameButtons.forEach(btn => { if (!btn.classList.contains('empty-reveal')) { btn.disabled = false; } });
+            }
+        }
+
+
+        // --- PAYMENT MODAL LOGIC (R5+) ---
+        function showPaymentModal() {
+            paymentModal.style.display = 'block';
+            gameButtons.forEach(btn => btn.disabled = true);
+            
+            // Ensure QR Code Source is set 
+            const qrImageEl = document.getElementById('qr-image');
+            if (!qrImageEl.src) {
+                 console.error("QR Code URL not set! Please ensure the QR image path is correct.");
+            }
+
+            savePaymentState(true, false, remainingTime);
+        }
+        
+        function startPaymentTimer() {
+            if (remainingTime <= 0) {
+                 remainingTime = FIXED_TIME;
+            }
+            
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                remainingTime--;
+                savePaymentState(true, false, remainingTime); 
+                
+                if (remainingTime <= 0) { 
+                    clearInterval(countdownInterval);
+                    simulatePaymentSuccess(); 
+                }
+            }, 1000);
+        }
+
+        function simulatePaymentSuccess() {
+             clearInterval(countdownInterval);
+             paymentModal.style.display = 'none';
+             paymentSuccess = true;
+             savePaymentState(false, true);
+             startRound5Continuation(false); 
+        }
+        
+        function startRound5Continuation(isResuming) {
+             attempts = 1;
+             updateDisplay(50, "Payment Success! You have one final attempt.");
+             gameButtons.forEach(btn => btn.disabled = false);
+             
+             if(isResuming) {
+                 let clickedCount = 0;
+                 gameButtons.forEach(btn => {
+                     if (clickedCount < currentClickCount && !btn.classList.contains('win-reveal')) {
+                        btn.textContent = "Empty";
+                        btn.classList.add('empty-reveal');
+                        clickedCount++;
+                     }
+                 });
+             }
+        }
+
+        // --- ROUND LOGIC HANDLER ---
+        function handleRoundClick(event) {
+            const button = event.currentTarget;
+            currentClickCount++;
+            attempts--;
+            
+            let endRoundData = null; 
+            
+            // --- R1-R4 LOGIC ---
+            if (round === 1) {
+                if (currentClickCount === 1) { button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true; updateDisplay(25, "Try again! You have " + attempts + " attempts left."); } 
+                else if (currentClickCount === 2) { endRoundData = { msg: "You win 1000 you are so lucky", amount: WIN_AMOUNT, win_percent: 25 }; }
+            } else if (round === 2) {
+                if (currentClickCount === 1) { button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true; updateDisplay(25, "Try again! You have " + attempts + " attempts left."); } 
+                else if (currentClickCount === 2) { button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true; updateDisplay(33.33, "Still looking! One attempt left."); } 
+                else if (currentClickCount === 3) { endRoundData = { msg: "Great! you win 1000 again.", amount: WIN_AMOUNT, win_percent: 33.33 }; button.classList.add('win-reveal'); }
+            } else if (round === 3) {
+                if (currentClickCount === 1) { endRoundData = { msg: "You are genius. you win 1000 again", amount: WIN_AMOUNT, win_percent: 25 }; button.classList.add('win-reveal'); attempts = 2; updateDisplay(25, "Just won! Round over..."); }
+            } else if (round === 4) {
+                 if (currentClickCount === 1) { button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true; updateDisplay(25, "Try again! You have " + attempts + " attempts left."); } 
+                 else if (currentClickCount === 2) { button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true; updateDisplay(33.33, "Still looking! One attempt left."); } 
+                 else if (currentClickCount === 3) { // Share Hook
+                    button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true;
+                    updateDisplay(33.33, "Share to earn one more attempt!");
+                    gameButtons.forEach(btn => btn.disabled = true);
+                    shareModal.style.display = 'block';
+                 } else if (currentClickCount === 4 && shareCompleted) { // Win After Share
+                     endRoundData = { msg: "Hurrey! you win 1000", amount: WIN_AMOUNT, win_percent: 50 };
+                     button.classList.add('win-reveal');
+                 }
+            }
+            
+            // --- R5+ LOGIC (No Win, Payment Hook) ---
+            else if (round >= 5) {
+                if (currentClickCount === 1) {
+                    button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true;
+                    updateDisplay(25, "Try again! You have " + attempts + " attempts left.");
+                } else if (currentClickCount === 2) {
+                    button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true;
+                    updateDisplay(33.33, "Still looking! One attempt left.");
+                } else if (currentClickCount === 3 && !paymentSuccess) {
+                    button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true;
+                    updateDisplay(33.33, "Time to pay ₹10 for the final attempt!");
+                    
+                    if (!localStorage.getItem('paymentState') || JSON.parse(localStorage.getItem('paymentState')).remainingTime <= 0) {
+                        remainingTime = FIXED_TIME; 
+                    }
+                    
+                    showPaymentModal();
+                    startPaymentTimer();
+                } else if (currentClickCount === 4 && paymentSuccess) {
+                     button.textContent = "Empty"; button.classList.add('empty-reveal'); button.disabled = true;
+                     const remainingButton = Array.from(gameButtons).find(btn => !btn.classList.contains('empty-reveal'));
+                     
+                     if (remainingButton) {
+                          remainingButton.textContent = "1000"; 
+                          remainingButton.classList.add('win-reveal');
+                          endRoundData = { msg: "Round " + round + " Complete! Check the winning box!", amount: 0, win_percent: 50, onlyVisual: true }; 
+                     }
+                }
+            }
+
+            // --- END ROUND PROCESSOR ---
+            if (endRoundData) {
+                endRound(endRoundData.msg, endRoundData.amount, endRoundData.win_percent, endRoundData.onlyVisual || false);
+            }
+        }
+
+        // --- Event Listeners ---
+        gameButtons.forEach(button => {
+            button.addEventListener('click', handleRoundClick);
+        });
+        
+        // Initial setup
+        loadGameState();
+    </script>
+
+</body>
+</html>
